@@ -1,0 +1,183 @@
+Documentação — Sync Aulas (FTP + index.html)
+1) O que esse sistema faz
+
+Monitora a pasta C:\Aulas (sem subpastas).
+
+A cada 5 minutos:
+
+gera/atualiza o index.html com a lista de arquivos
+
+envia pro FTP:
+
+index.html (quando a lista muda)
+
+arquivos novos ou alterados
+
+não reenvia arquivos que não mudaram
+
+2) Pré-requisitos
+Instalar Python
+
+Instale Python 3.10+ (recomendado)
+
+Marque: ✅ Add Python to PATH
+
+Verificar no terminal (CMD/PowerShell):
+
+python --version
+pip --version
+
+Instalar PyInstaller (para gerar o .exe)
+pip install pyinstaller
+
+3) Configurações importantes no código
+
+No arquivo sync_aulas.py (ou o nome que você deu), procure o bloco:
+
+LOCAL_DIR = r"C:\Aulas"
+STATE_FILE = r"C:\Aulas\sync_state.json"
+
+FTP_HOST = "..."
+FTP_USER = "..."
+FTP_PASS = "..."
+FTP_BASE_DIR = "public_html/ruy"
+
+INTERVAL_SECONDS = 300
+MIN_STABLE_SECONDS = 15
+
+O que cada coisa significa
+
+LOCAL_DIR: pasta onde o professor salva as aulas (fixo: C:\Aulas)
+
+STATE_FILE: arquivo de controle do que já foi enviado (não apagar)
+
+FTP_HOST / FTP_USER / FTP_PASS: dados do FTP
+
+FTP_BASE_DIR: pasta no servidor onde os arquivos ficam (ex: public_html/ruy)
+
+INTERVAL_SECONDS: intervalo entre verificações
+
+300 = 5 min, 60 = 1 min, 600 = 10 min
+
+MIN_STABLE_SECONDS: evita enviar arquivo “em salvamento”
+
+padrão: 15 segundos
+
+4) Template/HTML (index.html)
+
+O HTML é gerado automaticamente dentro do script, a partir do template (HTML_TEMPLATE).
+
+O index.html final (gerado) é salvo em:
+
+C:\Aulas\index.html
+
+E enviado pro FTP para:
+
+public_html/ruy/index.html
+
+A página deve ficar acessível em:
+
+https://escoladominos.com.br/ruy/
+
+5) Teste local (sem compilar)
+
+Antes de compilar, sempre testar assim:
+
+Abra o terminal na pasta do script
+
+Rode:
+
+python sync_aulas.py
+
+
+O esperado:
+
+Criar/atualizar C:\Aulas\index.html
+
+Log no terminal: [OK] Enviado: ...
+
+Para parar:
+
+Ctrl + C
+
+6) Compilar para .exe (PyInstaller)
+
+Dentro da pasta onde está o sync_aulas.py, rode:
+
+pyinstaller --onefile --noconsole sync_aulas.py
+
+
+O executável será gerado em:
+
+dist\sync_aulas.exe
+
+Se quiser recompilar no futuro
+
+Basta repetir o comando acima.
+Se tiver dado algum problema por “restos” de build, apague:
+
+build/
+
+dist/
+
+*.spec
+
+E compile de novo.
+
+7) Colocar para iniciar com o Windows
+Opção simples (startup)
+
+Win + R
+
+Digite:
+
+shell:startup
+
+
+Coloque um atalho do sync_aulas.exe dentro dessa pasta.
+
+Pronto: ao ligar o PC e logar, ele inicia.
+
+8) Onde mexer quando precisar mudar algo
+Trocar FTP / Pasta remota
+
+FTP_HOST
+
+FTP_USER
+
+FTP_PASS
+
+FTP_BASE_DIR
+
+Mudar tempo de verificação
+
+INTERVAL_SECONDS
+
+Evitar pegar arquivo sendo salvo
+
+MIN_STABLE_SECONDS
+
+9) Checklist quando “parar de funcionar”
+
+O PC tem internet?
+
+A senha FTP foi alterada?
+
+A pasta remota FTP_BASE_DIR existe e é a correta?
+
+Os arquivos estão indo para public_html/ruy?
+
+C:\Aulas\sync_state.json existe e não está corrompido?
+
+se corromper, pode apagar e ele recria (mas reenviará tudo)
+
+10) Recomendação importante de segurança
+
+✅ Não deixar senha hardcoded no código para sempre.
+O ideal é usar um arquivo config.json (ou .env) no C:\Aulas e o exe lê de lá.
+
+Se você quiser, eu te mando uma versão pronta que:
+
+lê config.json
+
+assim no futuro você só troca host/senha sem recompilar.
